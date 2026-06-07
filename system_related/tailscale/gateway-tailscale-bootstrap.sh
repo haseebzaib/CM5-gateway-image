@@ -18,7 +18,11 @@ log() {
 }
 
 default_route_key() {
-  ip -4 route get 1.1.1.1 2>/dev/null | awk '
+  {
+    ip -4 route get 1.1.1.1 2>/dev/null ||
+      ip -6 route get 2606:4700:4700::1111 2>/dev/null ||
+      true
+  } | awk '
     NR == 1 {
       for (i = 1; i <= NF; i++) {
         if ($i == "dev") dev = $(i + 1)

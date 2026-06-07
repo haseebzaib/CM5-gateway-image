@@ -765,7 +765,12 @@ sample_uplink() {
 set_iface_metric() {
   local iface="$1" new_metric="$2" routes gateway
   routes="$(ip -4 route show default dev "${iface}" || true)"
-  [ -n "${routes}" ] || return 0
+  if [ -z "${routes}" ]; then
+    gateway="$(ip -4 route show proto dhcp dev "${iface}" scope link 2>/dev/null | awk '$1 !~ /\// {print $1; exit}')"
+    [ -n "${gateway}" ] || return 0
+    ip -4 route add default via "${gateway}" dev "${iface}" metric "${new_metric}" >/dev/null 2>&1 || true
+    return 0
+  fi
   if printf '%s\n' "${routes}" | awk -v desired="${new_metric}" '
     {
       metric = "0"
